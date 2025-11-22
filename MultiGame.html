@@ -1,0 +1,2626 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>МультиГейм - Угадай страны мира</title>
+    
+    <!-- Firebase Realtime Database -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+        import { getDatabase, ref, set, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD14CBmsws7cYlqyZ4TkJDtZXz66zSrqDU",
+            authDomain: "gamemulti-d72d2.firebaseapp.com",
+            databaseURL: "https://gamemulti-d72d2-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "gamemulti-d72d2",
+            storageBucket: "gamemulti-d72d2.firebasestorage.app",
+            messagingSenderId: "1035952690112",
+            appId: "1:1035952690112:web:e0ef87ac1f45d66a822e25"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // Экспортируем Firebase функции
+        window._firebaseDB = db;
+        window._firebaseRef = ref;
+        window._firebaseSet = set;
+        window._firebaseOnValue = onValue;
+        window._firebaseRunTransaction = runTransaction;
+        
+        window._firebaseLoaded = true;
+        
+        console.log("Firebase loaded successfully");
+    </script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+            transition: background 0.5s;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .background-orange {
+            background: linear-gradient(135deg, #ff7e5f, #feb47b);
+        }
+        
+        .background-green {
+            background: linear-gradient(135deg, #56ab2f, #a8e6cf);
+        }
+        
+        .background-rainbow {
+            background: linear-gradient(135deg, #ff0000, #ff9900, #ffff00, #00ff00, #00ffff, #0000ff, #9900ff);
+            background-size: 1400% 1400%;
+            animation: rainbow 15s ease infinite;
+        }
+        
+        .background-raccoons {
+            background-color: #2d5a27;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .background-raccoons::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><text x="10" y="60" font-size="50" fill="rgba(255,255,255,0.1)">🦝</text></svg>');
+            background-repeat: repeat;
+            opacity: 0.3;
+            z-index: -1;
+        }
+        
+        .container, .menu-button, .coins-display, .menu, .game-area, .map-container, 
+        .controls, .input-section, .stats, .rps-container, .fifteen-container {
+            position: relative;
+            z-index: 2;
+        }
+        
+        @keyframes rainbow {
+            0% { background-position: 0% 50% }
+            50% { background-position: 100% 50% }
+            100% { background-position: 0% 50% }
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        /* Стили для меню */
+        .menu-button {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 5px;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+        
+        .menu-line {
+            width: 25px;
+            height: 3px;
+            background: white;
+            margin: 2px 0;
+            border-radius: 2px;
+            transition: all 0.3s;
+        }
+        
+        .menu {
+            position: fixed;
+            top: 0;
+            left: -300px;
+            width: 300px;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(10px);
+            transition: left 0.3s;
+            z-index: 999;
+            padding: 80px 20px 20px;
+            overflow-y: auto;
+        }
+        
+        .menu.active {
+            left: 0;
+        }
+        
+        .menu-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .menu-tab {
+            padding: 10px 15px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+        
+        .menu-tab.active {
+            border-bottom: 2px solid #4CAF50;
+        }
+        
+        .menu-content {
+            display: none;
+        }
+        
+        .menu-content.active {
+            display: block;
+        }
+        
+        .coins-display {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px 15px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 1000;
+        }
+        
+        .coin-icon {
+            width: 20px;
+            height: 20px;
+            background: gold;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .description {
+            font-size: 1.2rem;
+            max-width: 800px;
+            margin: 0 auto 20px;
+            line-height: 1.5;
+        }
+        
+        .game-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            width: 100%;
+            justify-content: center;
+        }
+        
+        .map-container {
+            flex: 2;
+            min-width: 500px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+        }
+        
+        .controls {
+            flex: 1;
+            min-width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .input-section {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+        }
+        
+        .stats {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            background: rgba(255, 255, 255, 0.9);
+        }
+        
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            background: #4CAF50;
+            color: white;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        
+        button:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+        
+        button:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .buy-button {
+            background: #ff9800;
+        }
+        
+        .buy-button:hover {
+            background: #e68900;
+        }
+        
+        .limited-item {
+            background: linear-gradient(135deg, #ff0000, #ff9900);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .limited-item::before {
+            content: "ЛИМИТИРОВАННЫЙ";
+            position: absolute;
+            top: 5px;
+            right: -30px;
+            background: #ff0000;
+            color: white;
+            padding: 3px 30px;
+            font-size: 0.7rem;
+            transform: rotate(45deg);
+        }
+        
+        .sold-out {
+            background: #666 !important;
+            cursor: not-allowed;
+        }
+        
+        .sold-out::after {
+            content: "РАСПРОДАН";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-15deg);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+        
+        .hint {
+            font-size: 0.9rem;
+            margin-top: 10px;
+            color: #ddd;
+        }
+        
+        #message {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .success {
+            background: rgba(76, 175, 80, 0.3);
+            border: 1px solid #4CAF50;
+        }
+        
+        .error {
+            background: rgba(244, 67, 54, 0.3);
+            border: 1px solid #f44336;
+        }
+        
+        .info {
+            background: rgba(33, 150, 243, 0.3);
+            border: 1px solid #2196F3;
+        }
+        
+        .progress-container {
+            margin-top: 15px;
+        }
+        
+        .progress-bar {
+            height: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        
+        .progress {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            width: 0%;
+            transition: width 0.5s;
+        }
+        
+        .country-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 5px;
+        }
+        
+        .country {
+            padding: 5px 10px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            font-size: 0.9rem;
+        }
+        
+        .guessed {
+            background: rgba(76, 175, 80, 0.5);
+        }
+        
+        #world-map {
+            width: 100%;
+            height: 500px;
+            background: #1e3c72;
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .country-shape {
+            position: absolute;
+            cursor: pointer;
+            transition: all 0.3s;
+            stroke: #333;
+            stroke-width: 1;
+        }
+        
+        .country-shape:hover {
+            filter: brightness(1.2);
+        }
+        
+        .unguessed {
+            fill: #4a6572;
+        }
+        
+        .guessed-country {
+            fill: #4CAF50;
+        }
+        
+        footer {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .controls-row {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .controls-row button {
+            flex: 1;
+        }
+        
+        .shop-item {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+        }
+        
+        .shop-item-info {
+            flex: 1;
+        }
+        
+        .shop-item-price {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-left: 15px;
+        }
+        
+        .owned-badge {
+            background: #4CAF50;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            margin-left: 10px;
+        }
+        
+        .inventory-item {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .inventory-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .inventory-item.active {
+            background: rgba(76, 175, 80, 0.3);
+            border: 1px solid #4CAF50;
+        }
+        
+        .game-selection {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .game-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .game-card:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-5px);
+        }
+        
+        /* Стили для игры Камень-ножницы-бумага */
+        .rps-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            width: 100%;
+        }
+        
+        .rps-choices {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .rps-choice {
+            width: 120px;
+            height: 120px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 3rem;
+        }
+        
+        .rps-choice:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-5px);
+        }
+        
+        .rps-choice span {
+            font-size: 1rem;
+            margin-top: 10px;
+        }
+        
+        .rps-result {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 500px;
+            margin-top: 20px;
+        }
+        
+        .rps-player, .rps-bot {
+            text-align: center;
+            flex: 1;
+        }
+        
+        .rps-vs {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        
+        .rps-choice-display {
+            font-size: 4rem;
+            margin: 10px 0;
+        }
+        
+        .rps-stats {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            width: 100%;
+            max-width: 500px;
+        }
+        
+        .rps-stats-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        
+        .reset-info {
+            background: rgba(255, 193, 7, 0.3);
+            border: 1px solid #ffc107;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 15px;
+            text-align: center;
+        }
+        
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            font-size: 1.2rem;
+        }
+        
+        /* Стили для игры Пятнашки */
+        .fifteen-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            width: 100%;
+        }
+        
+        .fifteen-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: 5px;
+            width: 400px;
+            height: 400px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .fifteen-tile {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .fifteen-tile:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .fifteen-tile.empty {
+            background: transparent;
+            cursor: default;
+        }
+        
+        .fifteen-tile.movable {
+            background: rgba(76, 175, 80, 0.3);
+        }
+        
+        .fifteen-stats {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+        
+        .fifteen-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .fifteen-completed {
+            background: rgba(255, 193, 7, 0.3);
+            border: 1px solid #ffc107;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        /* Стили для панели администратора */
+        .admin-panel {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 15px;
+            border-radius: 10px;
+            width: 300px;
+            backdrop-filter: blur(10px);
+            z-index: 10000;
+            display: none;
+        }
+
+        .admin-panel h3 {
+            color: white;
+            margin-bottom: 10px;
+        }
+
+        .admin-input {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            border: none;
+        }
+
+        .admin-button {
+            width: 100%;
+            padding: 8px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-bottom: 5px;
+        }
+
+        .admin-button.secondary {
+            background: #ff9800;
+        }
+        
+        .admin-section {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .admin-section h3 {
+            font-size: 1rem;
+            margin-bottom: 8px;
+        }
+
+        /* Стили для сообщений администратора */
+        .admin-message {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            z-index: 10001;
+            max-width: 80%;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border-left: 4px solid #ff9800;
+            display: none;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        .admin-message.show {
+            display: block;
+        }
+
+        .admin-message .close {
+            position: absolute;
+            top: 5px;
+            right: 10px;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+        
+        /* Стили для X2 события */
+        .x2-event {
+            background: linear-gradient(45deg, gold, #ffea00, orange);
+            animation: goldPulse 2s infinite alternate;
+        }
+        
+        @keyframes goldPulse {
+            from { filter: brightness(1); }
+            to { filter: brightness(1.4); }
+        }
+        
+        .x2-indicator {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: gold;
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            border: 2px solid gold;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+        }
+        
+        .x2-time {
+            font-size: 0.9rem;
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .game-area {
+                flex-direction: column;
+            }
+            
+            #world-map {
+                height: 400px;
+            }
+            
+            .map-container {
+                min-width: 100%;
+            }
+            
+            .menu {
+                width: 250px;
+            }
+            
+            .rps-choice {
+                width: 100px;
+                height: 100px;
+                font-size: 2.5rem;
+            }
+            
+            .fifteen-board {
+                width: 300px;
+                height: 300px;
+            }
+            
+            .fifteen-tile {
+                font-size: 1.5rem;
+            }
+
+            .admin-panel {
+                width: calc(100% - 40px);
+                right: 20px;
+                bottom: 20px;
+            }
+
+            .admin-message {
+                width: 90%;
+                font-size: 0.9rem;
+            }
+            
+            .x2-indicator {
+                bottom: 10px;
+                right: 10px;
+                font-size: 1rem;
+                padding: 8px 12px;
+            }
+        }
+    </style>
+</head>
+<body class="default-background">
+    <!-- Панель администратора -->
+    <div id="admin-panel" class="admin-panel">
+        <h3>Панель администратора</h3>
+        <input type="password" id="admin-password" class="admin-input" placeholder="Введите код доступа">
+        <button id="admin-login" class="admin-button">Войти</button>
+        
+        <div id="admin-controls" style="display: none;">
+            <div class="admin-section">
+                <h3>Сообщение для всех игроков</h3>
+                <textarea id="admin-message" class="admin-input" placeholder="Введите сообщение для всех игроков..." rows="3"></textarea>
+                <button id="send-admin-message" class="admin-button secondary">Отправить сообщение</button>
+            </div>
+            
+            <div class="admin-section">
+                <h3>Выдать монеты всем</h3>
+                <input id="globalCoinAmount" type="number" placeholder="Количество монет" class="admin-input">
+                <button class="admin-button" onclick="giveCoinsToAll()">Выдать всем</button>
+            </div>
+            
+            <div class="admin-section">
+                <h3>X2 монеты</h3>
+                <button class="admin-button" onclick="startX2Event()">Включить X2 на 10 минут</button>
+            </div>
+            
+            <button id="admin-logout" class="admin-button">Выйти</button>
+        </div>
+    </div>
+
+    <!-- Сообщение администратора -->
+    <div id="admin-message-display" class="admin-message">
+        <span class="close" id="close-admin-message">×</span>
+        <div id="admin-message-text"></div>
+        <div id="admin-message-time" style="font-size: 0.8rem; margin-top: 5px; opacity: 0.7;"></div>
+    </div>
+
+    <!-- Индикатор X2 -->
+    <div id="x2indicator" class="x2-indicator" style="display: none;">
+        <div>×2 МОНЕТЫ</div>
+        <div class="x2-time">Осталось: 10:00</div>
+    </div>
+
+    <div class="container">
+        <!-- Кнопка меню -->
+        <div class="menu-button" id="menu-button">
+            <div class="menu-line"></div>
+            <div class="menu-line"></div>
+            <div class="menu-line"></div>
+        </div>
+        
+        <!-- Отображение монет -->
+        <div class="coins-display">
+            <div class="coin-icon"></div>
+            <span id="coins-count">0</span>
+        </div>
+        
+        <!-- Меню -->
+        <div class="menu" id="menu">
+            <div class="menu-tabs">
+                <div class="menu-tab active" data-tab="main">Главная</div>
+                <div class="menu-tab" data-tab="games">Игры</div>
+                <div class="menu-tab" data-tab="shop">Магазин</div>
+                <div class="menu-tab" data-tab="inventory">Инвентарь</div>
+            </div>
+            
+            <div class="menu-content active" id="main-content">
+                <h2>Добро пожаловать в МультиГейм!</h2>
+                <p>Это приложение содержит несколько увлекательных игр. Выберите игру в разделе "Игры" и начинайте играть!</p>
+                <p>Зарабатывайте монеты, играя в игры, и тратьте их на покупку фонов в магазине.</p>
+            </div>
+            
+            <div class="menu-content" id="games-content">
+                <h2>Выберите игру</h2>
+                <div class="game-selection">
+                    <div class="game-card" data-game="countries">
+                        <h3>Угадай страны мира</h3>
+                        <p>Угадайте все страны мира на карте. За каждые 25 угаданных стран получайте 5 монет!</p>
+                    </div>
+                    <div class="game-card" data-game="rps">
+                        <h3>Камень-ножницы-бумага</h3>
+                        <p>Сыграйте против бота. Победа приносит 1 монету!</p>
+                    </div>
+                    <div class="game-card" data-game="fifteen">
+                        <h3>Пятнашки</h3>
+                        <p>Классическая головоломка. Соберите числа по порядку! За прохождение получайте 15 монет!</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="menu-content" id="shop-content">
+                <h2>Магазин фонов</h2>
+                <p>Приобретайте фоны для приложения за монеты!</p>
+                
+                <div class="shop-item">
+                    <div class="shop-item-info">
+                        <h3>Оранжевый фон</h3>
+                        <p>Тёплый оранжевый градиент</p>
+                    </div>
+                    <div class="shop-item-price">
+                        <div class="coin-icon"></div>
+                        <span>10</span>
+                    </div>
+                    <button class="buy-button" data-background="orange">Купить</button>
+                    <div class="owned-badge" style="display: none;">Владеете</div>
+                </div>
+                
+                <div class="shop-item">
+                    <div class="shop-item-info">
+                        <h3>Зелёный фон</h3>
+                        <p>Свежий зелёный градиент</p>
+                    </div>
+                    <div class="shop-item-price">
+                        <div class="coin-icon"></div>
+                        <span>10</span>
+                    </div>
+                    <button class="buy-button" data-background="green">Купить</button>
+                    <div class="owned-badge" style="display: none;">Владеете</div>
+                </div>
+                
+                <div class="shop-item">
+                    <div class="shop-item-info">
+                        <h3>Радужный фон</h3>
+                        <p>Яркая анимированная радуга</p>
+                    </div>
+                    <div class="shop-item-price">
+                        <div class="coin-icon"></div>
+                        <span>100</span>
+                    </div>
+                    <button class="buy-button" data-background="rainbow">Купить</button>
+                    <div class="owned-badge" style="display: none;">Владеете</div>
+                </div>
+                
+                <div class="shop-item limited-item" id="raccoons-item">
+                    <div class="shop-item-info">
+                        <h3>Фон с енотами ⭐</h3>
+                        <p>Эксклюзивный лимитированный фон! Осталось: <span id="raccoons-left">150</span>/150</p>
+                        <p>Пропадёт через: <span id="raccoons-timer">47:59:59</span></p>
+                    </div>
+                    <div class="shop-item-price">
+                        <div class="coin-icon"></div>
+                        <span>1500</span>
+                    </div>
+                    <button class="buy-button" id="buy-raccoons" data-background="raccoons">Купить</button>
+                    <div class="owned-badge" style="display: none;">Владеете</div>
+                </div>
+            </div>
+            
+            <div class="menu-content" id="inventory-content">
+                <h2>Инвентарь</h2>
+                <p>Выберите активный фон:</p>
+                <div id="inventory-list">
+                    <!-- Список фонов будет заполнен с помощью JavaScript -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Игра "Угадай страны мира" -->
+        <div id="countries-game">
+            <header>
+                <h1>Угадай все страны мира</h1>
+                <p class="description">Вводите названия стран, и они будут подсвечиваться на карте. Попробуйте угадать все страны!</p>
+            </header>
+            
+            <div class="game-area">
+                <div class="map-container">
+                    <h2>Карта мира</h2>
+                    <div id="world-map">
+                        <div class="loading">Загрузка карты...</div>
+                    </div>
+                </div>
+                
+                <div class="controls">
+                    <div class="input-section">
+                        <h2>Введите страну</h2>
+                        <input type="text" id="country-input" placeholder="Начните вводить название страны...">
+                        <div class="controls-row">
+                            <button id="submit-btn">Проверить</button>
+                            <button id="hint-btn">Подсказка (5 монет)</button>
+                        </div>
+                        <p class="hint">Подсказка: используйте автодополнение при вводе. Страны на английском или русском.</p>
+                        <div id="message" class="info">Введите название страны и нажмите "Проверить"</div>
+                    </div>
+                    
+                    <div class="stats">
+                        <h2>Прогресс</h2>
+                        <div class="progress-container">
+                            <div class="progress-bar">
+                                <div class="progress" id="progress-bar"></div>
+                            </div>
+                            <div id="progress-text">Угадано: 0/0 (0%)</div>
+                            <div id="coins-earned">Монеты за 25 стран: 0/5</div>
+                        </div>
+                        
+                        <h3>Угаданные страны:</h3>
+                        <div class="country-list" id="country-list">
+                            <!-- Список стран будет заполнен с помощью JavaScript -->
+                        </div>
+                        
+                        <div class="reset-info" id="reset-info" style="display: none;">
+                            <!-- Информация о сбросе будет отображаться здесь -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Игра "Камень-ножницы-бумага" -->
+        <div class="rps-container" id="rps-game">
+            <header>
+                <h1>Камень-ножницы-бумага</h1>
+                <p class="description">Выберите камень, ножницы или бумагу. Победа приносит 1 монету!</p>
+            </header>
+            
+            <div class="game-area">
+                <div class="rps-choices">
+                    <div class="rps-choice" data-choice="rock">
+                        <div>✊</div>
+                        <span>Камень</span>
+                    </div>
+                    <div class="rps-choice" data-choice="paper">
+                        <div>✋</div>
+                        <span>Бумага</span>
+                    </div>
+                    <div class="rps-choice" data-choice="scissors">
+                        <div>✌️</div>
+                        <span>Ножницы</span>
+                    </div>
+                </div>
+                
+                <div class="rps-result" id="rps-result">
+                    <div class="rps-player">
+                        <h3>Вы</h3>
+                        <div class="rps-choice-display" id="player-choice">-</div>
+                    </div>
+                    <div class="rps-vs">VS</div>
+                    <div class="rps-bot">
+                        <h3>Бот</h3>
+                        <div class="rps-choice-display" id="bot-choice">-</div>
+                    </div>
+                </div>
+                
+                <div id="rps-game-result"></div>
+                
+                <div class="rps-stats">
+                    <h3>Статистика</h3>
+                    <div class="rps-stats-row">
+                        <span>Побед:</span>
+                        <span id="rps-wins">0</span>
+                    </div>
+                    <div class="rps-stats-row">
+                        <span>Поражений:</span>
+                        <span id="rps-losses">0</span>
+                    </div>
+                    <div class="rps-stats-row">
+                        <span>Ничьих:</span>
+                        <span id="rps-ties">0</span>
+                    </div>
+                    <div class="rps-stats-row">
+                        <span>Всего игр:</span>
+                        <span id="rps-total">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Игра "Пятнашки" -->
+        <div class="fifteen-container" id="fifteen-game">
+            <header>
+                <h1>Пятнашки</h1>
+                <p class="description">Расставьте числа по порядку от 1 до 15, перемещая плитки. За прохождение получайте 15 монет!</p>
+            </header>
+            
+            <div class="fifteen-board" id="fifteen-board">
+                <!-- Плитки будут созданы с помощью JavaScript -->
+            </div>
+            
+            <div class="fifteen-stats">
+                <h3>Статистика</h3>
+                <p>Ходов: <span id="move-count">0</span></p>
+                <p>Время: <span id="time-count">0:00</span></p>
+                <div class="fifteen-controls">
+                    <button id="shuffle-fifteen">Перемешать</button>
+                    <button id="reset-fifteen">Сбросить</button>
+                </div>
+            </div>
+            
+            <div class="fifteen-completed" id="fifteen-completed" style="display: none;">
+                <!-- Сообщение о завершении игры будет отображаться здесь -->
+            </div>
+        </div>
+        
+        <footer>
+            <p>МультиГейм | Угадай все страны мира | Камень-ножницы-бумага | Пятнашки</p>
+        </footer>
+    </div>
+
+    <script>
+        // Данные о странах
+        let countries = [];
+        let totalCountries = 0;
+
+        // Элементы DOM
+        const worldMap = document.getElementById('world-map');
+        const countryInput = document.getElementById('country-input');
+        const submitBtn = document.getElementById('submit-btn');
+        const hintBtn = document.getElementById('hint-btn');
+        const messageDiv = document.getElementById('message');
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+        const coinsEarned = document.getElementById('coins-earned');
+        const countryList = document.getElementById('country-list');
+        const coinsCount = document.getElementById('coins-count');
+        const menuButton = document.getElementById('menu-button');
+        const menu = document.getElementById('menu');
+        const menuTabs = document.querySelectorAll('.menu-tab');
+        const menuContents = document.querySelectorAll('.menu-content');
+        const buyButtons = document.querySelectorAll('.buy-button');
+        const gameCards = document.querySelectorAll('.game-card');
+        const countriesGame = document.getElementById('countries-game');
+        const rpsGame = document.getElementById('rps-game');
+        const rpsChoices = document.querySelectorAll('.rps-choice');
+        const playerChoiceDisplay = document.getElementById('player-choice');
+        const botChoiceDisplay = document.getElementById('bot-choice');
+        const rpsGameResult = document.getElementById('rps-game-result');
+        const rpsWins = document.getElementById('rps-wins');
+        const rpsLosses = document.getElementById('rps-losses');
+        const rpsTies = document.getElementById('rps-ties');
+        const rpsTotal = document.getElementById('rps-total');
+        const resetInfo = document.getElementById('reset-info');
+        const inventoryList = document.getElementById('inventory-list');
+        const fifteenGame = document.getElementById('fifteen-game');
+        const fifteenBoard = document.getElementById('fifteen-board');
+        const moveCount = document.getElementById('move-count');
+        const timeCount = document.getElementById('time-count');
+        const shuffleFifteen = document.getElementById('shuffle-fifteen');
+        const resetFifteen = document.getElementById('reset-fifteen');
+        const fifteenCompleted = document.getElementById('fifteen-completed');
+        const raccoonsTimer = document.getElementById('raccoons-timer');
+        const raccoonsLeft = document.getElementById('raccoons-left');
+        const raccoonsItem = document.getElementById('raccoons-item');
+        const buyRaccoons = document.getElementById('buy-raccoons');
+
+        // Элементы для панели администратора
+        const adminPanel = document.getElementById('admin-panel');
+        const adminPassword = document.getElementById('admin-password');
+        const adminLogin = document.getElementById('admin-login');
+        const adminControls = document.getElementById('admin-controls');
+        const adminMessageInput = document.getElementById('admin-message');
+        const sendAdminMessage = document.getElementById('send-admin-message');
+        const adminLogout = document.getElementById('admin-logout');
+        const adminMessageDisplay = document.getElementById('admin-message-display');
+        const adminMessageText = document.getElementById('admin-message-text');
+        const adminMessageTime = document.getElementById('admin-message-time');
+        const closeAdminMessage = document.getElementById('close-admin-message');
+        const globalCoinAmount = document.getElementById('globalCoinAmount');
+
+        // Переменные игры
+        let guessedCountries = 0;
+        let coins = 0;
+        let ownedBackgrounds = ['default'];
+        let lastCompletedTime = null;
+        let coinsFor25 = 0;
+        let currentBackground = 'default';
+        let currentUserId = 'user_' + Math.random().toString(36).substr(2, 9);
+
+        // Переменные для Камень-ножницы-бумага
+        let rpsStats = {
+            wins: 0,
+            losses: 0,
+            ties: 0,
+            total: 0
+        };
+
+        // Переменные для Пятнашек
+        let fifteenTiles = [];
+        let emptyIndex = 15;
+        let fifteenMoveCounter = 0;
+        let fifteenGameTimer = null;
+        let fifteenGameTime = 0;
+        let isFifteenGameStarted = false;
+        let fifteenLastCompleted = null;
+        let isFifteenCompleted = false;
+
+        // Лимитированный фон с енотами
+        let raccoonsEndTime = Date.now() + 48 * 60 * 60 * 1000;
+        let raccoonsTotalCopies = 150;
+        let raccoonsSoldCopies = 0;
+
+        // Переменные для администратора
+        const ADMIN_PASSWORD = "22082208";
+        let isAdminLoggedIn = false;
+        let adminMessageCheckInterval = null;
+
+        // Переменные для X2 события
+        window.globalX2Active = false;
+        window.x2EventEndTime = 0;
+        let x2TimerInterval = null;
+
+        // 🔥 НОВАЯ ФУНКЦИЯ: Безопасное преобразование в число
+        function safeNumber(value, defaultValue) {
+            if (value === null || value === undefined || value === 'null' || value === 'undefined') {
+                return defaultValue;
+            }
+            const num = Number(value);
+            return isNaN(num) ? defaultValue : num;
+        }
+
+        // Инициализация игры
+        function initGame() {
+            // Сначала загружаем из localStorage
+            loadFromLocalStorage();
+            
+            // Затем подключаемся к Firebase
+            loadUserData();
+            
+            // Загрузка стран из API
+            loadCountries();
+            
+            // Настройка меню
+            menuButton.addEventListener('click', toggleMenu);
+            
+            menuTabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabId = tab.getAttribute('data-tab');
+                    switchTab(tabId);
+                });
+            });
+            
+            // Настройка магазина
+            buyButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const background = this.getAttribute('data-background');
+                    buyBackground(background);
+                });
+            });
+            
+            // Настройка выбора игр
+            gameCards.forEach(card => {
+                card.addEventListener('click', function() {
+                    const game = this.getAttribute('data-game');
+                    switchGame(game);
+                });
+            });
+            
+            // Настройка кнопки подсказки
+            hintBtn.addEventListener('click', buyHint);
+            
+            // Настройка игры Пятнашки
+            shuffleFifteen.addEventListener('click', shuffleTiles);
+            resetFifteen.addEventListener('click', resetFifteenGame);
+            
+            // Настройка панели администратора
+            setupAdminPanel();
+            
+            // Обновление магазина
+            updateShop();
+            
+            // Обновление инвентаря
+            updateInventory();
+            
+            // Проверка возможности сброса
+            checkResetAvailability();
+            
+            // Запуск таймера для лимитированного фона
+            startRaccoonsTimer();
+            
+            // Запуск проверки сообщений администратора в реальном времени
+            startAdminMessageChecker();
+            
+            // Запуск прослушивания X2 события и наград
+            startGlobalEventListeners();
+        }
+
+        // 🔥 ИСПРАВЛЕНИЕ: Загрузка данных пользователя из Firebase с проверкой на валидность
+        function loadUserData() {
+            if (!window._firebaseRef || !window._firebaseOnValue || !window._firebaseDB) {
+                console.log("Firebase not ready, retrying in 1 second...");
+                setTimeout(loadUserData, 1000);
+                return;
+            }
+
+            const userRef = window._firebaseRef(window._firebaseDB, "users/" + currentUserId);
+
+            window._firebaseOnValue(userRef, (snapshot) => {
+                const userData = snapshot.val();
+                if (userData) {
+                    // 🔥 ИСПРАВЛЕНИЕ: Проверяем и преобразуем все числовые значения
+                    coins = safeNumber(userData.coins, 0);
+                    ownedBackgrounds = userData.ownedBackgrounds || ['default'];
+                    currentBackground = userData.currentBackground || 'default';
+                    guessedCountries = safeNumber(userData.guessedCountries, 0);
+                    coinsFor25 = safeNumber(userData.coinsFor25, 0);
+                    lastCompletedTime = safeNumber(userData.lastCompletedTime, null);
+                    
+                    // Обновляем UI
+                    coinsCount.textContent = coins;
+                    applyBackground(currentBackground);
+                    updateProgress();
+                    
+                    // Сохраняем в localStorage для офлайн-работы
+                    saveToLocalStorage();
+                } else {
+                    // Создаем нового пользователя
+                    saveUserData();
+                }
+            });
+        }
+
+        // 🔥 ИСПРАВЛЕНИЕ: Сохранение данных пользователя в Firebase с проверкой значений
+        function saveUserData() {
+            if (!window._firebaseSet || !window._firebaseRef || !window._firebaseDB) {
+                console.log("Firebase not ready, cannot save data");
+                return;
+            }
+
+            const userRef = window._firebaseRef(window._firebaseDB, "users/" + currentUserId);
+
+            // 🔥 ИСПРАВЛЕНИЕ: Гарантируем, что все значения валидны
+            const userData = {
+                coins: safeNumber(coins, 0),
+                ownedBackgrounds: ownedBackgrounds,
+                currentBackground: currentBackground,
+                guessedCountries: safeNumber(guessedCountries, 0),
+                coinsFor25: safeNumber(coinsFor25, 0),
+                lastUpdated: Date.now()
+            };
+
+            // 🔥 ИСПРАВЛЕНИЕ: Добавляем lastCompletedTime только если оно валидно
+            if (lastCompletedTime !== null && !isNaN(lastCompletedTime)) {
+                userData.lastCompletedTime = safeNumber(lastCompletedTime, null);
+            }
+
+            window._firebaseSet(userRef, userData);
+        }
+
+        // 🔥 ИСПРАВЛЕНИЕ: Сохранение в localStorage с проверкой значений
+        function saveToLocalStorage() {
+            localStorage.setItem('multiGameCoins', coins.toString());
+            localStorage.setItem('multiGameGuessed', guessedCountries.toString());
+            localStorage.setItem('multiGameBackgrounds', JSON.stringify(ownedBackgrounds));
+            localStorage.setItem('multiGameCurrentBackground', currentBackground);
+            
+            // 🔥 ИСПРАВЛЕНИЕ: Сохраняем lastCompletedTime только если оно валидно
+            if (lastCompletedTime !== null && !isNaN(lastCompletedTime)) {
+                localStorage.setItem('multiGameLastCompleted', lastCompletedTime.toString());
+            } else {
+                localStorage.removeItem('multiGameLastCompleted');
+            }
+            
+            localStorage.setItem('multiGameCoinsFor25', coinsFor25.toString());
+            localStorage.setItem('multiGameUserId', currentUserId);
+        }
+
+        // 🔥 ИСПРАВЛЕНИЕ: Загрузка из localStorage с безопасным преобразованием
+        function loadFromLocalStorage() {
+            const savedCoins = localStorage.getItem('multiGameCoins');
+            const savedGuessed = localStorage.getItem('multiGameGuessed');
+            const savedBackgrounds = localStorage.getItem('multiGameBackgrounds');
+            const savedCurrentBackground = localStorage.getItem('multiGameCurrentBackground');
+            const savedLastCompleted = localStorage.getItem('multiGameLastCompleted');
+            const savedCoinsFor25 = localStorage.getItem('multiGameCoinsFor25');
+            const savedUserId = localStorage.getItem('multiGameUserId');
+            
+            // 🔥 ИСПРАВЛЕНИЕ: Используем safeNumber для всех числовых значений
+            coins = safeNumber(savedCoins, 0);
+            guessedCountries = safeNumber(savedGuessed, 0);
+            coinsFor25 = safeNumber(savedCoinsFor25, 0);
+            lastCompletedTime = safeNumber(savedLastCompleted, null);
+            
+            if (savedBackgrounds) {
+                try {
+                    ownedBackgrounds = JSON.parse(savedBackgrounds);
+                } catch (e) {
+                    ownedBackgrounds = ['default'];
+                }
+            }
+            
+            if (savedCurrentBackground) currentBackground = savedCurrentBackground;
+            if (savedUserId) currentUserId = savedUserId;
+            
+            coinsCount.textContent = coins;
+            applyBackground(currentBackground);
+        }
+
+        // Настройка панели администратора
+        function setupAdminPanel() {
+            adminPanel.style.display = 'block';
+            
+            adminLogin.addEventListener('click', handleAdminLogin);
+            adminLogout.addEventListener('click', handleAdminLogout);
+            sendAdminMessage.addEventListener('click', sendAdminMessageToAll);
+            closeAdminMessage.addEventListener('click', closeAdminMessageDisplay);
+            
+            adminPassword.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    handleAdminLogin();
+                }
+            });
+            
+            adminMessageInput.addEventListener('keydown', function(e) {
+                if (e.ctrlKey && e.key === 'Enter') {
+                    sendAdminMessageToAll();
+                }
+            });
+        }
+
+        // Запуск проверки сообщений администратора
+        function startAdminMessageChecker() {
+            checkAdminMessages();
+            adminMessageCheckInterval = setInterval(checkAdminMessages, 5000);
+        }
+
+        // Запуск прослушивания глобальных событий
+        function startGlobalEventListeners() {
+            setTimeout(listenAdminMessages, 2000);
+            setTimeout(listenGlobalCoinReward, 2000);
+            setTimeout(listenX2Event, 2000);
+        }
+
+        // Обработка входа администратора
+        function handleAdminLogin() {
+            const password = adminPassword.value.trim();
+            
+            if (password === ADMIN_PASSWORD) {
+                isAdminLoggedIn = true;
+                adminPassword.value = '';
+                adminControls.style.display = 'block';
+                adminLogin.style.display = 'none';
+                adminPassword.style.display = 'none';
+                showMessage("Вы вошли как администратор", "success");
+            } else {
+                showMessage("Неверный код доступа", "error");
+            }
+        }
+
+        // Выход администратора
+        function handleAdminLogout() {
+            isAdminLoggedIn = false;
+            adminControls.style.display = 'none';
+            adminLogin.style.display = 'block';
+            adminPassword.style.display = 'block';
+            showMessage("Вы вышли из режима администратора", "info");
+        }
+
+        // Отправка сообщения всем игрокам
+        function sendAdminMessageToAll() {
+            const message = adminMessageInput.value.trim();
+
+            if (!message) {
+                showMessage("Введите сообщение", "error");
+                return;
+            }
+
+            const adminMessage = {
+                text: message,
+                timestamp: Date.now(),
+                id: Math.random().toString(36).substr(2, 9)
+            };
+
+            if (window._firebaseSet && window._firebaseRef && window._firebaseDB) {
+                const msgRef = window._firebaseRef(window._firebaseDB, "adminMessages/latest");
+                window._firebaseSet(msgRef, adminMessage);
+                showMessage("Сообщение отправлено всем игрокам!", "success");
+            } else {
+                showMessage("Ошибка: Firebase не загружен", "error");
+            }
+
+            showAdminMessage(adminMessage.text, adminMessage.timestamp);
+            adminMessageInput.value = "";
+        }
+
+        // Показать сообщение администратора
+        function showAdminMessage(message, timestamp) {
+            adminMessageText.textContent = message;
+            
+            const date = new Date(timestamp);
+            const timeString = date.toLocaleTimeString('ru-RU', { 
+                hour: '2-digit', 
+                minute: '2-digit'
+            });
+            adminMessageTime.textContent = `Администратор • ${timeString}`;
+            
+            adminMessageDisplay.classList.add('show');
+            
+            setTimeout(() => {
+                adminMessageDisplay.classList.remove('show');
+            }, 10000);
+        }
+
+        // Закрыть сообщение администратора
+        function closeAdminMessageDisplay() {
+            adminMessageDisplay.classList.remove('show');
+        }
+
+        // Проверить наличие сообщений администратора
+        function checkAdminMessages() {
+            const savedMessage = localStorage.getItem('multiGameAdminMessage');
+            
+            if (savedMessage) {
+                try {
+                    const messageData = JSON.parse(savedMessage);
+                    const oneHourAgo = Date.now() - (60 * 60 * 1000);
+                    if (messageData.timestamp > oneHourAgo) {
+                        const lastShownMessage = localStorage.getItem('multiGameLastShownMessage');
+                        if (!lastShownMessage || lastShownMessage !== messageData.id) {
+                            showAdminMessage(messageData.text, messageData.timestamp);
+                            localStorage.setItem('multiGameLastShownMessage', messageData.id);
+                        }
+                    }
+                } catch (e) {
+                    console.error("Ошибка при загрузке сообщения администратора:", e);
+                }
+            }
+        }
+
+        // Слушаем обновления в Firebase (админ-сообщения)
+        function listenAdminMessages() {
+            if (!window._firebaseRef || !window._firebaseOnValue || !window._firebaseDB) {
+                console.log("Firebase not ready, retrying in 1 second...");
+                setTimeout(listenAdminMessages, 1000);
+                return;
+            }
+
+            console.log("Setting up Firebase listener...");
+            
+            const msgRef = window._firebaseRef(window._firebaseDB, "adminMessages/latest");
+
+            window._firebaseOnValue(msgRef, (snapshot) => {
+                const data = snapshot.val();
+                if (!data) return;
+
+                const lastShown = localStorage.getItem("multiGameLastShownMessage");
+                if (lastShown === data.id) return;
+
+                showAdminMessage(data.text, data.timestamp);
+                localStorage.setItem("multiGameLastShownMessage", data.id);
+            });
+        }
+
+        // Выдать монеты всем
+        function giveCoinsToAll() {
+            const amount = safeNumber(globalCoinAmount.value, 0);
+            if (amount <= 0) {
+                showMessage("Введите число", "error");
+                return;
+            }
+
+            if (!window._firebaseSet || !window._firebaseRef || !window._firebaseDB) {
+                showMessage("Ошибка: Firebase не загружен", "error");
+                return;
+            }
+
+            const rewardRef = window._firebaseRef(window._firebaseDB, "global/rewardCoins");
+
+            window._firebaseSet(rewardRef, {
+                amount: amount,
+                timestamp: Date.now(),
+                id: Math.random().toString(36).substr(2, 9)
+            });
+
+            showMessage("Монеты выданы всем!", "success");
+            globalCoinAmount.value = "";
+        }
+
+        // Игроки получают монеты в реальном времени
+        function listenGlobalCoinReward() {
+            if (!window._firebaseRef || !window._firebaseOnValue || !window._firebaseDB) {
+                console.log("Firebase not ready, retrying in 1 second...");
+                setTimeout(listenGlobalCoinReward, 1000);
+                return;
+            }
+
+            console.log("Setting up Firebase coin reward listener...");
+            
+            const rewardRef = window._firebaseRef(window._firebaseDB, "global/rewardCoins");
+
+            window._firebaseOnValue(rewardRef, (snapshot) => {
+                const data = snapshot.val();
+                if (!data) return;
+
+                const lastId = localStorage.getItem("multiGameLastCoinReward");
+                if (lastId === data.id) return;
+
+                // ⭐ ИСПРАВЛЕНИЕ: убираем умножение на multiplier для админских начислений
+                const give = data.amount; // Без умножения на X2
+
+                // Обновляем монеты через транзакцию Firebase
+                if (window._firebaseRef && window._firebaseDB && window._firebaseRunTransaction) {
+                    const userRef = window._firebaseRef(window._firebaseDB, "users/" + currentUserId);
+                    
+                    window._firebaseRunTransaction(userRef, (currentData) => {
+                        if (currentData) {
+                            currentData.coins = safeNumber((currentData.coins || 0) + give, currentData.coins || 0);
+                        } else {
+                            currentData = {
+                                coins: give,
+                                ownedBackgrounds: ['default'],
+                                currentBackground: 'default'
+                            };
+                        }
+                        return currentData;
+                    });
+                }
+
+                localStorage.setItem("multiGameLastCoinReward", data.id);
+                showMessage(`+${give} монет (от админа)`, "success");
+            });
+        }
+
+        // Запуск X2 события
+        function startX2Event() {
+            if (!window._firebaseSet || !window._firebaseRef || !window._firebaseDB) {
+                showMessage("Ошибка: Firebase не загружен", "error");
+                return;
+            }
+
+            const x2Ref = window._firebaseRef(window._firebaseDB, "global/x2event");
+
+            window._firebaseSet(x2Ref, {
+                active: true,
+                started: Date.now(),
+                ends: Date.now() + 10 * 60 * 1000, // 10 минут
+                id: Math.random().toString(36).substr(2, 9)
+            });
+
+            showMessage("X2 монеты включено!", "success");
+        }
+
+        // Игроки слушают X2 событие
+        function listenX2Event() {
+            if (!window._firebaseRef || !window._firebaseOnValue || !window._firebaseDB) {
+                console.log("Firebase not ready, retrying in 1 second...");
+                setTimeout(listenX2Event, 1000);
+                return;
+            }
+
+            console.log("Setting up Firebase X2 event listener...");
+            
+            const x2Ref = window._firebaseRef(window._firebaseDB, "global/x2event");
+
+            window._firebaseOnValue(x2Ref, (snapshot) => {
+                const data = snapshot.val();
+                if (!data) return;
+
+                const now = Date.now();
+                window.globalX2Active = (data.active && now <= data.ends);
+                window.x2EventEndTime = data.ends;
+
+                if (window.globalX2Active) {
+                    enableX2Visuals();
+                    startX2Timer();
+                } else {
+                    disableX2Visuals();
+                }
+            });
+        }
+
+        // Таймер для X2 события
+        function startX2Timer() {
+            if (x2TimerInterval) {
+                clearInterval(x2TimerInterval);
+            }
+            
+            x2TimerInterval = setInterval(() => {
+                if (!window.globalX2Active) {
+                    clearInterval(x2TimerInterval);
+                    return;
+                }
+                
+                const now = Date.now();
+                const timeLeft = window.x2EventEndTime - now;
+                
+                if (timeLeft <= 0) {
+                    window.globalX2Active = false;
+                    disableX2Visuals();
+                    clearInterval(x2TimerInterval);
+                    return;
+                }
+                
+                const minutes = Math.floor(timeLeft / (60 * 1000));
+                const seconds = Math.floor((timeLeft % (60 * 1000)) / 1000);
+                
+                const x2Indicator = document.getElementById("x2indicator");
+                if (x2Indicator) {
+                    const timeElement = x2Indicator.querySelector(".x2-time");
+                    if (timeElement) {
+                        timeElement.textContent = `Осталось: ${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+                    }
+                }
+            }, 1000);
+        }
+
+        // Включение визуальных эффектов X2
+        function enableX2Visuals() {
+            document.body.classList.add("x2-event");
+            
+            const x2Indicator = document.getElementById("x2indicator");
+            if (x2Indicator) {
+                x2Indicator.style.display = 'flex';
+            }
+            
+            startX2Timer();
+        }
+
+        // Отключение визуальных эффектов X2
+        function disableX2Visuals() {
+            document.body.classList.remove("x2-event");
+            
+            const x2Indicator = document.getElementById("x2indicator");
+            if (x2Indicator) {
+                x2Indicator.style.display = 'none';
+            }
+            
+            if (x2TimerInterval) {
+                clearInterval(x2TimerInterval);
+                x2TimerInterval = null;
+            }
+        }
+
+        // Обновление отображения монет
+        function updateCoinDisplay() {
+            coinsCount.textContent = coins;
+        }
+
+        // 🔥 ИСПРАВЛЕНИЕ: Добавление монет с безопасным сохранением
+        function addCoins(amount, reason) {
+            coins = safeNumber(coins + amount, coins);
+            updateCoinDisplay();
+            
+            if (window._firebaseLoaded) {
+                saveUserData();
+            }
+            saveToLocalStorage();
+        }
+
+        // 🔥 ИЗМЕНЕНИЕ: Загрузка реальных стран через API
+        async function loadCountries() {
+            try {
+                showMessage("Загрузка стран...", "info");
+                
+                const response = await fetch('https://restcountries.com/v3.1/all?fields=name,translations,cca3');
+                const data = await response.json();
+                
+                // Преобразуем данные в нужный формат
+                countries = data.map(country => {
+                    const name = country.translations.rus?.common || country.name.common;
+                    const nameEn = country.name.common;
+                    const id = country.cca3.toLowerCase();
+                    
+                    // Генерируем случайные координаты для демонстрации
+                    const x = Math.floor(Math.random() * 600) + 100;
+                    const y = Math.floor(Math.random() * 300) + 100;
+                    const points = `${x},${y} ${x+20},${y} ${x+20},${y+20} ${x},${y+20}`;
+                    
+                    return {
+                        id,
+                        name,
+                        nameEn,
+                        points,
+                        guessed: false
+                    };
+                });
+                
+                totalCountries = countries.length;
+                
+                // Отрисовка карты
+                renderMap();
+                
+                // Обновление прогресса
+                updateProgress();
+                
+                // Настройка обработчиков событий для игры в страны
+                submitBtn.addEventListener('click', checkCountry);
+                
+                countryInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        checkCountry();
+                    }
+                });
+                
+                // Настройка автодополнения
+                setupAutocomplete();
+                
+                showMessage("Страны загружены! Начните вводить название страны.", "success");
+            } catch (error) {
+                console.error("Ошибка загрузки стран:", error);
+                showMessage("Ошибка загрузки стран. Используется демо-режим.", "error");
+                
+                // Используем демо-данные в случае ошибки
+                loadDemoCountries();
+            }
+        }
+
+        // Демо-данные для стран (если API недоступно)
+        function loadDemoCountries() {
+            countries = [
+                { id: "rus", name: "Россия", nameEn: "Russia", points: "500,100 600,100 600,150 500,150", guessed: false },
+                { id: "can", name: "Канада", nameEn: "Canada", points: "150,80 250,80 250,120 150,120", guessed: false },
+                { id: "usa", name: "США", nameEn: "USA", points: "150,120 250,120 250,160 150,160", guessed: false },
+                { id: "bra", name: "Бразилия", nameEn: "Brazil", points: "200,250 280,250 280,300 200,300", guessed: false },
+                { id: "chn", name: "Китай", nameEn: "China", points: "550,150 620,150 620,200 550,200", guessed: false }
+            ];
+            
+            totalCountries = countries.length;
+            
+            // Отрисовка карты
+            renderMap();
+            
+            // Обновление прогресса
+            updateProgress();
+            
+            // Настройка обработчиков событий для игры в страны
+            submitBtn.addEventListener('click', checkCountry);
+            
+            countryInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    checkCountry();
+                }
+            });
+            
+            // Настройка автодополнения
+            setupAutocomplete();
+        }
+
+        // Отрисовка карты
+        function renderMap() {
+            worldMap.innerHTML = '';
+            
+            const svgMap = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            svgMap.setAttribute("width", "100%");
+            svgMap.setAttribute("height", "100%");
+            svgMap.setAttribute("viewBox", "0 0 800 500");
+            
+            const ocean = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            ocean.setAttribute("width", "100%");
+            ocean.setAttribute("height", "100%");
+            ocean.setAttribute("fill", "#1e3c72");
+            svgMap.appendChild(ocean);
+            
+            // Рисуем континенты
+            drawContinent(svgMap, "100,80 300,80 300,200 100,200", "#2d5a27");
+            drawContinent(svgMap, "150,250 300,250 300,400 150,400", "#2d5a27");
+            drawContinent(svgMap, "300,100 500,100 500,200 300,200", "#2d5a27");
+            drawContinent(svgMap, "300,200 500,200 500,350 300,350", "#2d5a27");
+            drawContinent(svgMap, "500,100 700,100 700,300 500,300", "#2d5a27");
+            drawContinent(svgMap, "600,300 750,300 750,400 600,400", "#2d5a27");
+            
+            // Рисуем страны
+            countries.forEach(country => {
+                const polygon = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+                polygon.setAttribute("id", country.id);
+                polygon.setAttribute("points", country.points);
+                polygon.classList.add("country-shape");
+                polygon.classList.add(country.guessed ? "guessed-country" : "unguessed");
+                polygon.setAttribute("title", country.guessed ? country.name : "???");
+                svgMap.appendChild(polygon);
+            });
+            
+            worldMap.appendChild(svgMap);
+        }
+
+        // Вспомогательная функция для рисования континентов
+        function drawContinent(svg, points, color) {
+            const polygon = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+            polygon.setAttribute("points", points);
+            polygon.setAttribute("fill", color);
+            polygon.setAttribute("stroke", "#1a4d1a");
+            polygon.setAttribute("stroke-width", "2");
+            svg.appendChild(polygon);
+        }
+
+        // Проверка введенной страны
+        function checkCountry() {
+            const input = countryInput.value.trim();
+            
+            if (!input) {
+                showMessage("Пожалуйста, введите название страны", "error");
+                return;
+            }
+            
+            const country = countries.find(c => 
+                c.name.toLowerCase() === input.toLowerCase() || 
+                c.nameEn.toLowerCase() === input.toLowerCase()
+            );
+            
+            if (country) {
+                if (country.guessed) {
+                    showMessage(`Страна "${country.name}" уже была угадана!`, "info");
+                } else {
+                    country.guessed = true;
+                    guessedCountries = safeNumber(guessedCountries + 1, guessedCountries);
+                    
+                    // Применяем множитель только к игровым наградам
+                    const multiplier = window.globalX2Active ? 2 : 1;
+                    
+                    if (guessedCountries % 25 === 0) {
+                        const coinsToAdd = 5 * multiplier;
+                        addCoins(coinsToAdd, `за 25 угаданных стран`);
+                        coinsFor25 = safeNumber(guessedCountries / 25, coinsFor25);
+                        showMessage(`Поздравляем! Вы угадали ${guessedCountries} стран! +${coinsToAdd} монет!`, "success");
+                    } else {
+                        showMessage(`Правильно! Вы угадали "${country.name}"`, "success");
+                    }
+                    
+                    const countryElement = document.getElementById(country.id);
+                    if (countryElement) {
+                        countryElement.classList.remove("unguessed");
+                        countryElement.classList.add("guessed-country");
+                        countryElement.setAttribute("title", country.name);
+                    }
+                    
+                    updateProgress();
+                    
+                    if (guessedCountries === totalCountries) {
+                        lastCompletedTime = Date.now();
+                        showMessage("Поздравляем! Вы угадали все страны мира! Игра будет сброшена через 16 часов.", "success");
+                        submitBtn.disabled = true;
+                        hintBtn.disabled = true;
+                        countryInput.disabled = true;
+                    }
+                    
+                    if (window._firebaseLoaded) {
+                        saveUserData();
+                    }
+                    saveToLocalStorage();
+                }
+            } else {
+                showMessage(`"${input}" - неизвестная страна. Попробуйте еще раз.`, "error");
+            }
+            
+            countryInput.value = "";
+            countryInput.focus();
+        }
+
+        // 🔥 ИСПРАВЛЕНИЕ: Покупка подсказки с безопасным сохранением
+        function buyHint() {
+            if (coins >= 5) {
+                coins = safeNumber(coins - 5, coins);
+                updateCoinDisplay();
+                
+                const unguessedCountries = countries.filter(c => !c.guessed);
+                if (unguessedCountries.length === 0) {
+                    showMessage("Вы уже угадали все страны!", "info");
+                    return;
+                }
+                
+                const randomCountry = unguessedCountries[Math.floor(Math.random() * unguessedCountries.length)];
+                showMessage(`Подсказка за 5 монет: попробуйте "${randomCountry.name}"`, "success");
+                
+                if (window._firebaseLoaded) {
+                    saveUserData();
+                }
+                saveToLocalStorage();
+            } else {
+                showMessage("Недостаточно монет для подсказки! Нужно 5 монет.", "error");
+            }
+        }
+
+        // Показать сообщение
+        function showMessage(text, type) {
+            messageDiv.textContent = text;
+            messageDiv.className = "";
+            messageDiv.classList.add(type);
+        }
+
+        // Обновление прогресса
+        function updateProgress() {
+            const percentage = (guessedCountries / totalCountries) * 100;
+            
+            progressBar.style.width = `${percentage}%`;
+            progressText.textContent = `Угадано: ${guessedCountries}/${totalCountries} (${percentage.toFixed(1)}%)`;
+            coinsEarned.textContent = `Монеты за 25 стран: ${coinsFor25 * 5}/5`;
+            
+            updateCountryList();
+        }
+
+        // Обновление списка стран
+        function updateCountryList() {
+            countryList.innerHTML = "";
+            
+            countries
+                .filter(c => c.guessed)
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .forEach(country => {
+                    const countryElement = document.createElement("div");
+                    countryElement.classList.add("country", "guessed");
+                    countryElement.textContent = country.name;
+                    countryList.appendChild(countryElement);
+                });
+        }
+
+        // Проверка возможности сброса игры
+        function checkResetAvailability() {
+            if (lastCompletedTime) {
+                const currentTime = Date.now();
+                const timePassed = currentTime - lastCompletedTime;
+                const sixteenHours = 16 * 60 * 60 * 1000;
+                
+                if (timePassed >= sixteenHours) {
+                    resetGame();
+                } else {
+                    const timeLeft = sixteenHours - timePassed;
+                    showResetTimer(timeLeft);
+                }
+            }
+        }
+
+        // Показать таймер до сброса
+        function showResetTimer(timeLeft) {
+            const hours = Math.floor(timeLeft / (60 * 60 * 1000));
+            const minutes = Math.floor((timeLeft % (60 * 60 * 1000)) / (60 * 1000));
+            
+            resetInfo.style.display = 'block';
+            resetInfo.innerHTML = `
+                <h4>Игра завершена!</h4>
+                <p>Следующая игра будет доступна через: ${hours}ч ${minutes}м</p>
+            `;
+        }
+
+        // Сброс игры
+        function resetGame() {
+            countries.forEach(country => {
+                country.guessed = false;
+            });
+            
+            guessedCountries = 0;
+            coinsFor25 = 0;
+            lastCompletedTime = null;
+            
+            submitBtn.disabled = false;
+            hintBtn.disabled = false;
+            countryInput.disabled = false;
+            
+            resetInfo.style.display = 'none';
+            
+            renderMap();
+            updateProgress();
+            showMessage("Игра сброшена! Начните угадывать страны заново.", "success");
+            
+            if (window._firebaseLoaded) {
+                saveUserData();
+            }
+            saveToLocalStorage();
+        }
+
+        // Настройка автодополнения
+        function setupAutocomplete() {
+            countryInput.addEventListener('input', function() {
+                const input = this.value.toLowerCase();
+                if (input.length < 2) return;
+                
+                const matches = countries.filter(c => 
+                    !c.guessed && (
+                        c.name.toLowerCase().includes(input) || 
+                        c.nameEn.toLowerCase().includes(input)
+                    )
+                ).slice(0, 5);
+                
+                if (matches.length > 0) {
+                    showMessage(`Возможно, вы имели в виду: ${matches[0].name}`, "info");
+                }
+            });
+        }
+
+        // Управление меню
+        function toggleMenu() {
+            menu.classList.toggle('active');
+        }
+
+        function switchTab(tabId) {
+            menuTabs.forEach(tab => tab.classList.remove('active'));
+            menuContents.forEach(content => content.classList.remove('active'));
+            
+            document.querySelector(`.menu-tab[data-tab="${tabId}"]`).classList.add('active');
+            document.getElementById(`${tabId}-content`).classList.add('active');
+            
+            if (tabId === 'inventory') {
+                updateInventory();
+            }
+        }
+
+        // Переключение между играми
+        function switchGame(game) {
+            toggleMenu();
+            
+            countriesGame.style.display = 'none';
+            rpsGame.style.display = 'none';
+            fifteenGame.style.display = 'none';
+            
+            if (game === 'countries') {
+                countriesGame.style.display = 'block';
+            } else if (game === 'rps') {
+                rpsGame.style.display = 'flex';
+                initRPS();
+            } else if (game === 'fifteen') {
+                fifteenGame.style.display = 'flex';
+                initFifteen();
+            }
+        }
+
+        // Инициализация игры Камень-ножницы-бумага
+        function initRPS() {
+            playerChoiceDisplay.textContent = '-';
+            botChoiceDisplay.textContent = '-';
+            rpsGameResult.textContent = '';
+            
+            rpsChoices.forEach(choice => {
+                choice.addEventListener('click', function() {
+                    const playerChoice = this.getAttribute('data-choice');
+                    playRPS(playerChoice);
+                });
+            });
+        }
+
+        // Игра Камень-ножницы-бумага
+        function playRPS(playerChoice) {
+            const choices = ['rock', 'paper', 'scissors'];
+            const botChoice = choices[Math.floor(Math.random() * 3)];
+            
+            playerChoiceDisplay.textContent = getChoiceEmoji(playerChoice);
+            botChoiceDisplay.textContent = getChoiceEmoji(botChoice);
+            
+            let result = '';
+            
+            if (playerChoice === botChoice) {
+                result = 'Ничья!';
+                rpsStats.ties++;
+            } else if (
+                (playerChoice === 'rock' && botChoice === 'scissors') ||
+                (playerChoice === 'paper' && botChoice === 'rock') ||
+                (playerChoice === 'scissors' && botChoice === 'paper')
+            ) {
+                // ⭐ ИСПРАВЛЕНИЕ: применяем множитель только к игровым наградам
+                const multiplier = window.globalX2Active ? 2 : 1;
+                const coinsToAdd = 1 * multiplier;
+                result = `Вы победили! +${coinsToAdd} монета!`;
+                addCoins(coinsToAdd, "за победу в RPS");
+                rpsStats.wins++;
+            } else {
+                result = 'Бот победил!';
+                rpsStats.losses++;
+            }
+            
+            rpsStats.total++;
+            rpsGameResult.textContent = result;
+            
+            updateRpsStats();
+            if (window._firebaseLoaded) {
+                saveUserData();
+            }
+            saveToLocalStorage();
+        }
+
+        // Обновление статистики RPS
+        function updateRpsStats() {
+            rpsWins.textContent = rpsStats.wins;
+            rpsLosses.textContent = rpsStats.losses;
+            rpsTies.textContent = rpsStats.ties;
+            rpsTotal.textContent = rpsStats.total;
+        }
+
+        // Получить эмодзи для выбора
+        function getChoiceEmoji(choice) {
+            switch(choice) {
+                case 'rock': return '✊';
+                case 'paper': return '✋';
+                case 'scissors': return '✌️';
+                default: return '-';
+            }
+        }
+
+        // Инициализация игры Пятнашки
+        function initFifteen() {
+            checkFifteenAvailability();
+            
+            fifteenBoard.innerHTML = '';
+            fifteenTiles = [];
+            
+            for (let i = 0; i < 15; i++) {
+                fifteenTiles.push(i + 1);
+            }
+            fifteenTiles.push(null);
+            
+            if (!isFifteenCompleted) {
+                shuffleTiles();
+            } else {
+                renderFifteenTiles();
+            }
+            
+            fifteenMoveCounter = 0;
+            fifteenGameTime = 0;
+            isFifteenGameStarted = false;
+            moveCount.textContent = fifteenMoveCounter;
+            timeCount.textContent = '0:00';
+            
+            if (fifteenGameTimer) {
+                clearInterval(fifteenGameTimer);
+                fifteenGameTimer = null;
+            }
+            
+            if (isFifteenCompleted) {
+                shuffleFifteen.disabled = true;
+                shuffleFifteen.textContent = "Игра завершена";
+            } else {
+                shuffleFifteen.disabled = false;
+                shuffleFifteen.textContent = "Перемешать";
+            }
+        }
+
+        // Проверка доступности игры Пятнашки
+        function checkFifteenAvailability() {
+            if (fifteenLastCompleted) {
+                const currentTime = Date.now();
+                const timePassed = currentTime - fifteenLastCompleted;
+                const twentyFourHours = 24 * 60 * 60 * 1000;
+                
+                if (timePassed < twentyFourHours) {
+                    const timeLeft = twentyFourHours - timePassed;
+                    showFifteenTimer(timeLeft);
+                    isFifteenCompleted = true;
+                } else {
+                    isFifteenCompleted = false;
+                    fifteenCompleted.style.display = 'none';
+                }
+            }
+        }
+
+        // Показать таймер до следующей игры Пятнашки
+        function showFifteenTimer(timeLeft) {
+            const hours = Math.floor(timeLeft / (60 * 60 * 1000));
+            const minutes = Math.floor((timeLeft % (60 * 60 * 1000)) / (60 * 1000));
+            
+            fifteenCompleted.style.display = 'block';
+            fifteenCompleted.innerHTML = `
+                <h4>Игра завершена!</h4>
+                <p>Следующая игра будет доступна через: ${hours}ч ${minutes}м</p>
+            `;
+        }
+
+        // Отрисовка плиток Пятнашек
+        function renderFifteenTiles() {
+            fifteenBoard.innerHTML = '';
+            
+            fifteenTiles.forEach((tile, index) => {
+                const tileElement = document.createElement('div');
+                tileElement.classList.add('fifteen-tile');
+                
+                if (tile === null) {
+                    tileElement.classList.add('empty');
+                    emptyIndex = index;
+                } else {
+                    tileElement.textContent = tile;
+                    tileElement.dataset.index = index;
+                    
+                    if (canMoveTile(index) && !isFifteenCompleted) {
+                        tileElement.classList.add('movable');
+                        tileElement.addEventListener('click', () => moveTile(index));
+                    }
+                }
+                
+                fifteenBoard.appendChild(tileElement);
+            });
+        }
+
+        // Проверка, можно ли переместить плитку
+        function canMoveTile(index) {
+            const row = Math.floor(index / 4);
+            const col = index % 4;
+            const emptyRow = Math.floor(emptyIndex / 4);
+            const emptyCol = emptyIndex % 4;
+            
+            return (
+                (Math.abs(row - emptyRow) === 1 && col === emptyCol) ||
+                (Math.abs(col - emptyCol) === 1 && row === emptyRow)
+            );
+        }
+
+        // Перемещение плитки
+        function moveTile(index) {
+            if (!canMoveTile(index) || isFifteenCompleted) return;
+            
+            if (!isFifteenGameStarted) {
+                isFifteenGameStarted = true;
+                startFifteenTimer();
+            }
+            
+            [fifteenTiles[index], fifteenTiles[emptyIndex]] = [fifteenTiles[emptyIndex], fifteenTiles[index]];
+            emptyIndex = index;
+            
+            fifteenMoveCounter++;
+            moveCount.textContent = fifteenMoveCounter;
+            
+            renderFifteenTiles();
+            
+            if (isPuzzleSolved()) {
+                clearInterval(fifteenGameTimer);
+                fifteenGameTimer = null;
+                
+                fifteenLastCompleted = Date.now();
+                isFifteenCompleted = true;
+                
+                // ⭐ ИСПРАВЛЕНИЕ: применяем множитель только к игровым наградам
+                const multiplier = window.globalX2Active ? 2 : 1;
+                const coinsToAdd = 15 * multiplier;
+                addCoins(coinsToAdd, "за решение пятнашек");
+                
+                showMessage(`Поздравляем! Вы решили головоломку за ${fifteenMoveCounter} ходов! +${coinsToAdd} монет!`, "success");
+                if (window._firebaseLoaded) {
+                    saveUserData();
+                }
+                saveToLocalStorage();
+                
+                checkFifteenAvailability();
+            }
+        }
+
+        // Запуск таймера
+        function startFifteenTimer() {
+            fifteenGameTimer = setInterval(() => {
+                fifteenGameTime++;
+                const minutes = Math.floor(fifteenGameTime / 60);
+                const seconds = fifteenGameTime % 60;
+                timeCount.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+            }, 1000);
+        }
+
+        // Проверка, решена ли головоломка
+        function isPuzzleSolved() {
+            for (let i = 0; i < 15; i++) {
+                if (fifteenTiles[i] !== i + 1) {
+                    return false;
+                }
+            }
+            return fifteenTiles[15] === null;
+        }
+
+        // Перемешивание плиток
+        function shuffleTiles() {
+            if (isFifteenCompleted) return;
+            
+            if (fifteenGameTimer) {
+                clearInterval(fifteenGameTimer);
+                fifteenGameTimer = null;
+            }
+            
+            fifteenMoveCounter = 0;
+            fifteenGameTime = 0;
+            isFifteenGameStarted = false;
+            moveCount.textContent = fifteenMoveCounter;
+            timeCount.textContent = '0:00';
+            
+            do {
+                for (let i = fifteenTiles.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [fifteenTiles[i], fifteenTiles[j]] = [fifteenTiles[j], fifteenTiles[i]];
+                    
+                    if (fifteenTiles[i] === null) emptyIndex = i;
+                    if (fifteenTiles[j] === null) emptyIndex = j;
+                }
+            } while (isPuzzleSolved());
+            
+            renderFifteenTiles();
+        }
+
+        // Сброс игры Пятнашки
+        function resetFifteenGame() {
+            initFifteen();
+        }
+
+        // Таймер для лимитированного фона с енотами
+        function startRaccoonsTimer() {
+            setInterval(() => {
+                const now = Date.now();
+                const timeLeft = raccoonsEndTime - now;
+                
+                if (timeLeft <= 0) {
+                    raccoonsItem.style.display = 'none';
+                    return;
+                }
+                
+                const hours = Math.floor(timeLeft / (60 * 60 * 1000));
+                const minutes = Math.floor((timeLeft % (60 * 60 * 1000)) / (60 * 1000));
+                const seconds = Math.floor((timeLeft % (60 * 1000)) / 1000);
+                
+                raccoonsTimer.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        // Обновление счетчика оставшихся копий
+        function updateRaccoonsCounter() {
+            const left = raccoonsTotalCopies - raccoonsSoldCopies;
+            raccoonsLeft.textContent = left;
+            
+            if (left <= 0) {
+                buyRaccoons.disabled = true;
+                buyRaccoons.classList.add('sold-out');
+                buyRaccoons.textContent = "РАСПРОДАН";
+            }
+        }
+
+        // 🔥 ИСПРАВЛЕНИЕ: Применение фона с безопасным сохранением
+        function applyBackground(background) {
+            document.body.className = '';
+            document.body.classList.add(`background-${background}`);
+            currentBackground = background;
+            
+            // Сохраняем только если Firebase готов
+            if (window._firebaseLoaded) {
+                saveUserData();
+            }
+            saveToLocalStorage();
+        }
+
+        // 🔥 ИСПРАВЛЕНИЕ: Покупка фона с безопасным сохранением
+        function buyBackground(background) {
+            const prices = {
+                'orange': 10,
+                'green': 10,
+                'rainbow': 100,
+                'raccoons': 1500
+            };
+            
+            const price = prices[background];
+            
+            if (ownedBackgrounds.includes(background)) {
+                showMessage("У вас уже есть этот фон!", "info");
+                applyBackground(background);
+                return;
+            }
+            
+            if (background === 'raccoons') {
+                if (raccoonsSoldCopies >= raccoonsTotalCopies) {
+                    showMessage("Извините, все копии фона с енотами уже распроданы!", "error");
+                    return;
+                }
+            }
+            
+            if (coins >= price) {
+                coins = safeNumber(coins - price, coins);
+                updateCoinDisplay();
+                ownedBackgrounds.push(background);
+                
+                if (background === 'raccoons') {
+                    raccoonsSoldCopies++;
+                    updateRaccoonsCounter();
+                }
+                
+                showMessage(`Поздравляем! Вы приобрели ${getBackgroundName(background)} фон!`, "success");
+                applyBackground(background);
+                updateShop();
+                updateInventory();
+                
+                if (window._firebaseLoaded) {
+                    saveUserData();
+                }
+                saveToLocalStorage();
+            } else {
+                showMessage(`Недостаточно монет! Нужно ${price} монет.`, "error");
+            }
+        }
+
+        // Получить название фона
+        function getBackgroundName(background) {
+            const names = {
+                'default': 'Стандартный',
+                'orange': 'Оранжевый',
+                'green': 'Зелёный',
+                'rainbow': 'Радужный',
+                'raccoons': 'С енотами'
+            };
+            return names[background] || background;
+        }
+
+        // Обновление магазина
+        function updateShop() {
+            buyButtons.forEach(button => {
+                const background = button.getAttribute('data-background');
+                const ownedBadge = button.nextElementSibling;
+                
+                if (ownedBackgrounds.includes(background)) {
+                    button.style.display = 'none';
+                    ownedBadge.style.display = 'block';
+                } else {
+                    button.style.display = 'block';
+                    ownedBadge.style.display = 'none';
+                }
+            });
+        }
+
+        // Обновление инвентаря
+        function updateInventory() {
+            inventoryList.innerHTML = '';
+            
+            ownedBackgrounds.forEach(background => {
+                const item = document.createElement('div');
+                item.classList.add('inventory-item');
+                if (background === currentBackground) {
+                    item.classList.add('active');
+                }
+                
+                item.innerHTML = `
+                    <div class="shop-item-info">
+                        <h3>${getBackgroundName(background)}</h3>
+                        <p>${getBackgroundDescription(background)}</p>
+                    </div>
+                    <div class="owned-badge">Активный</div>
+                `;
+                
+                item.addEventListener('click', () => {
+                    applyBackground(background);
+                });
+                
+                inventoryList.appendChild(item);
+            });
+        }
+
+        // Получить описание фона
+        function getBackgroundDescription(background) {
+            const descriptions = {
+                'default': 'Стандартный градиентный фон',
+                'orange': 'Тёплый оранжевый градиент',
+                'green': 'Свежий зелёный градиент',
+                'rainbow': 'Яркая анимированная радуга',
+                'raccoons': 'Эксклюзивный лимитированный фон с енотами'
+            };
+            return descriptions[background] || 'Пользовательский фон';
+        }
+
+        // Запуск игры при загрузке страницы
+        window.onload = function() {
+            // Сначала загружаем из localStorage для быстрого отображения
+            loadFromLocalStorage();
+            // Затем инициализируем игру и подключаемся к Firebase
+            initGame();
+        };
+
+        // Сохраняем прогресс при закрытии страницы
+        window.addEventListener('beforeunload', function() {
+            if (window._firebaseLoaded) {
+                saveUserData();
+            }
+            saveToLocalStorage();
+        });
+    </script>
+</body>
+</html>
